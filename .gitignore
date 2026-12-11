@@ -44,3 +44,7 @@ logs/
 
 # ── Streamlit cache ───────────────────────────────────────────────────────────
 .streamlit/secrets.toml
+
+# R&D stage launcher local indexes
+data/chroma_cv_index/
+data/stage7_faiss_jd_index/

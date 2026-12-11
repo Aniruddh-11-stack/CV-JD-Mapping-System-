@@ -40,15 +40,19 @@ def _guarded(node_fn):
     Wrap a node function to skip execution if state.error is already set.
     Allows upstream failures to propagate cleanly through the graph.
     """
+    # functools.partial objects have no __name__ — fall back to the wrapped func's
+    name = getattr(node_fn, "__name__", None) or getattr(
+        getattr(node_fn, "func", None), "__name__", "node")
+
     def wrapper(state: CVJDState, **kwargs) -> CVJDState:
         if state.error:
             logger.warning(
                 "[workflow] Skipping %s — upstream error: %s",
-                node_fn.__name__, state.error
+                name, state.error
             )
             return state
         return node_fn(state, **kwargs)
-    wrapper.__name__ = node_fn.__name__
+    wrapper.__name__ = name
     return wrapper
 
 
@@ -142,7 +146,10 @@ def run_cv_pipeline(
     logger.info("[workflow] Running pipeline for: %s (top_k=%d)", cv_filename, top_k)
 
     try:
-        final_state: CVJDState = graph_app.invoke(initial_state)
+        final_state = graph_app.invoke(initial_state)
+        # LangGraph ≥0.2 returns the state as a dict even for Pydantic state schemas
+        if isinstance(final_state, dict):
+            final_state = CVJDState.model_validate(final_state)
     except Exception as e:
         logger.error("[workflow] Pipeline crashed for %s: %s", cv_filename, e)
         raise

@@ -5,6 +5,43 @@
 
 ---
 
+## 🧭 R&D Evolution: build any stage
+
+This system is the result of **seven architecture iterations** during the GenAI internship
+at UltraTech's Digital Cell. Each one fixed a concrete limitation of the one before. All
+seven are runnable in this repo. **Pick a stage, enter your Azure credentials and
+endpoints, and build it** on your own CVs and JDs.
+
+```mermaid
+flowchart LR
+    S1["1 · Baseline<br/>embeddings + cosine"] -- "not explainable" --> S2["2 · GPT + FAISS<br/>rubric verdict"]
+    S2 -- "long CVs truncated" --> S3["3 · Chunked<br/>chunk → consolidate"]
+    S3 -- "one JD, GPT-only score" --> S4["4 · Top-N JDs<br/>weighted confidence"]
+    S4 -- "nothing persisted" --> S5["5 · ChromaDB<br/>persistent index"]
+    S5 -- "local, no hybrid" --> S6["6 · Azure AI Search<br/>hybrid retrieval"]
+    S6 -- "monolithic" --> S7["7 · LangGraph v2<br/>multi-agent (final)"]
+```
+
+| # | Stage | Key idea | Main pro | Main con → next stage |
+|---|---|---|---|---|
+| 1 | Baseline multi-map | Embed CVs & JDs, cosine matrix | Simple, cheap | Narrow, unexplained scores |
+| 2 | GPT + in-memory FAISS | Enrich → FAISS rank → GPT rubric | Explainable verdict & skill gaps | Long CVs truncated |
+| 3 | Chunked analysis | Chunk → retrieve → per-chunk GPT → consolidate | No truncation | Costly; one JD; GPT-only score |
+| 4 | CV → Top-N JDs | 50% cosine + 30% skills + 20% experience | Multi-role, transparent score | Re-embeds everything each run |
+| 5 | ChromaDB | Persistent local CV index | Index once, query many | Local only; vector-only |
+| 6 | Azure AI Search | Hybrid BM25 + vector, filters | Managed, shared, keyword-aware | Monolithic pipeline |
+| 7 | **LangGraph v2** | Typed multi-agent graph, 4-factor score | Modular, testable, persisted | Final architecture |
+
+```bash
+streamlit run stage_launcher.py                  # pick a stage in the UI
+python run_stage.py --stage 4 --samples          # or from the command line
+```
+
+📖 **[STAGES.md](STAGES.md)** has the full walkthrough: a pipeline diagram for every stage,
+pros and cons, and why each stage led to the next.
+
+---
+
 ## Overview
 
 Traditional CV screening is slow and inconsistent. This system automates the process end-to-end — parsing CVs and JDs, building a semantic index, scoring candidates across multiple dimensions, and generating a structured hiring recommendation — all powered by Azure OpenAI and LangGraph.
@@ -96,8 +133,15 @@ cv_jd_v2/
 │   └── schemas.py           # Pydantic v2 data models
 ├── data/
 │   └── test_docs/           # Sample CVs and JDs for testing
+├── stages/                  # R&D stages 1–7, one module each (see STAGES.md)
+│   ├── common.py            # Shared Azure toolkit, prompts, scoring helpers
+│   ├── s1_baseline.py … s6_azure_ai_search.py
+│   └── s7_langgraph.py      # Adapter that runs the v2 agents below
+├── stage_launcher.py        # Streamlit: pick a stage, enter Azure creds, build & run
+├── run_stage.py             # CLI for any stage
 ├── tests/
 │   ├── demo_results.py      # API-free TF-IDF demo (no Azure key needed)
+│   ├── mock_azure_openai.py # Local Azure OpenAI mock for offline stage tests
 │   └── run_pipeline_test.py # Full LangGraph pipeline test
 ├── .env.example             # Environment variable template
 ├── docker-compose.yml       # Container orchestration
