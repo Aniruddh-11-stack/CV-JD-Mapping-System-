@@ -40,6 +40,26 @@ python run_stage.py --stage 4 --samples          # or from the command line
 📖 **[STAGES.md](STAGES.md)** has the full walkthrough: a pipeline diagram for every stage,
 pros and cons, and why each stage led to the next.
 
+### Screenshots
+
+**Pick a stage, plug in Azure, build it.** The sidebar holds your Azure credentials; each stage shows its pipeline, what it improved and what it couldn't do.
+
+![Stage picker and architecture card](docs/screenshots/01_stage_picker.png)
+
+**Results.** Every CV ↔ JD pair with a confidence bar, verdict, similarity and skill overlap, plus CSV/Excel export.
+
+![Stage 4 results](docs/screenshots/03_stage4_results.png)
+
+**Detailed analysis.** Verdict badge, match summary, key hireable insights, and matching vs missing skills.
+
+![Detailed analysis card](docs/screenshots/04_detailed_analysis.png)
+
+**Compare stages.** Run several stages on the same documents and compare scores, API calls, run time and each CV's top match.
+
+![Compare stages](docs/screenshots/06_compare_stages.png)
+
+> 📸 Screenshots show a demo run on the sample CVs/JDs in `data/test_docs`, against the offline mock in `tests/mock_azure_openai.py` (hence the `127.0.0.1` endpoint). With real Azure OpenAI the layout is identical; the scores and summaries come from GPT.
+
 ---
 
 ## Overview

@@ -31,6 +31,13 @@ VERDICT_COLORS = {
     "Not a Recommended Fit": "#d93025",
 }
 
+VERDICT_DOTS = {
+    "Highly Suitable": "🟢",
+    "Potentially Hireable": "🔵",
+    "Partially Suitable — Significant Gaps": "🟠",
+    "Not a Recommended Fit": "🔴",
+}
+
 st.markdown("""
 <style>
 .flow {display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px}
@@ -245,7 +252,22 @@ def show_result(mod, res):
         st.warning("No results were produced.")
         return
 
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    who = "Candidate" if "Candidate" in df else "CV"
+    lead = [c for c in [who, "JD", "Rank", "Confidence_Score", "Final_Verdict",
+                        "Similarity_%", "Matching_Skills", "Missing_Skills"] if c in df]
+    view = df[lead + [c for c in df.columns if c not in lead]]
+    st.dataframe(
+        view, use_container_width=True, hide_index=True,
+        column_config={
+            "Confidence_Score": st.column_config.ProgressColumn(
+                "Confidence", min_value=0, max_value=100, format="%d%%"),
+            "Similarity_%": st.column_config.NumberColumn("Similarity", format="%.1f%%"),
+            "Final_Verdict": st.column_config.TextColumn("Verdict", width="medium"),
+            "Matching_Skills": st.column_config.TextColumn("Matching skills", width="large"),
+            "Missing_Skills": st.column_config.TextColumn("Missing skills", width="medium"),
+            "Candidate": st.column_config.TextColumn("Candidate", width="medium"),
+        },
+    )
     for name, table in res.extra_tables.items():
         st.markdown(f"**{name}**")
         st.dataframe(table, use_container_width=True)
@@ -254,8 +276,9 @@ def show_result(mod, res):
         st.markdown("#### Detailed analysis")
         for _, r in df.iterrows():
             color = VERDICT_COLORS.get(r.get("Final_Verdict"), "#666")
-            with st.expander(f"{r.get('Candidate') or r['CV']} → {r['JD']}  ·  "
-                             f"{r.get('Confidence_Score')}%"):
+            dot = VERDICT_DOTS.get(r.get("Final_Verdict"), "⚪")
+            with st.expander(f"{dot}  {r.get('Candidate') or r['CV']} → {r['JD']}  ·  "
+                             f"{r.get('Confidence_Score')}%  ·  {r.get('Final_Verdict')}"):
                 st.markdown(f'<span class="badge" style="background:{color}">'
                             f'{r.get("Final_Verdict")}</span>', unsafe_allow_html=True)
                 st.write(r.get("Match_Summary", ""))
@@ -290,19 +313,21 @@ def comparison():
             "Stage": f"{num} — {mod.INFO.name}",
             "Pairs": len(df),
             "Avg confidence": round(df["Confidence_Score"].mean(), 1)
-            if "Confidence_Score" in df else None,
+            if "Confidence_Score" in df and df["Confidence_Score"].notna().any() else "—",
             "Avg similarity %": round(df["Similarity_%"].dropna().mean(), 1)
-            if "Similarity_%" in df and df["Similarity_%"].notna().any() else None,
-            "GPT calls": res.api_calls.get("chat", 0),
-            "Embedding calls": res.api_calls.get("embed", 0),
+            if "Similarity_%" in df and df["Similarity_%"].notna().any() else "—",
+            "GPT calls": res.api_calls.get("chat", "—"),
+            "Embedding calls": res.api_calls.get("embed", "—"),
             "Run time (s)": round(res.elapsed_s, 1),
         })
         if not df.empty and "Rank" in df:
             top = df[df["Rank"] == 1]
             for _, r in top.iterrows():
-                best.append({"Stage": num, "CV": r["CV"], "Top match": r["JD"],
+                jd_file = r.get("JD_File") if isinstance(r.get("JD_File"), str) else r["JD"]
+                best.append({"Stage": f"Stage {num}", "CV": r["CV"], "Top match": jd_file,
                              "Score": r.get("Confidence_Score", r.get("Similarity_%"))})
-    st.dataframe(pd.DataFrame(summary), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(summary).astype(str), use_container_width=True, hide_index=True)
+    st.caption("— = not tracked for this stage (Stage 7 uses the v2 agents' own clients).")
     if best:
         st.markdown("**Rank-1 match per CV, by stage**")
         pivot = pd.DataFrame(best).pivot_table(index="CV", columns="Stage", values="Top match",
@@ -351,11 +376,12 @@ def main():
             elif not (cvs and jds):
                 st.caption("Upload at least one CV and one JD (or use the samples) to run.")
 
-            last = st.session_state.get("runs", {}).get(mod.INFO.number)
-            if last:
-                st.divider()
-                st.markdown(f"#### Results — Stage {mod.INFO.number}")
-                show_result(*last)
+
+        last = st.session_state.get("runs", {}).get(mod.INFO.number)
+        if last:
+            st.divider()
+            st.markdown(f"### Results — Stage {mod.INFO.number}: {mod.INFO.name}")
+            show_result(*last)
 
     with tab_compare:
         comparison()

@@ -22,6 +22,8 @@ python run_stage.py --stage 4 --samples --out results/stage4.xlsx
 > `prompt_tweaking.py`, and the FAISS, ChromaDB and Azure AI Search workflows). They are
 > not byte-for-byte copies of the original scripts.
 
+![R&D Stage Launcher](docs/screenshots/01_stage_picker.png)
+
 ---
 
 ## Contents
@@ -94,6 +96,8 @@ flowchart LR
 2. **Embed** each whole document with `text-embedding-ada-002`, giving one 1536-dim vector per document.
 3. **Compare** every CV with every JD by cosine similarity to build the full *multi-map*.
 4. **Rank** the JDs for each CV by similarity.
+
+![Stage 1 results: CV × JD similarity map](docs/screenshots/05_stage1_similarity_map.png)
 
 ### Pros
 - Very simple: two embedding calls and some linear algebra.
@@ -246,6 +250,10 @@ flowchart LR
 6. The **top-N JDs per CV** go to GPT, which explains the fit. It is given the computed score
    as an anchor, so the verdict matches the formula.
 7. Results are exported to **Excel**.
+
+![Stage 4 in the launcher](docs/screenshots/02_stage4_architecture.png)
+
+![Stage 4 results](docs/screenshots/03_stage4_results.png)
 
 ### Pros
 - **Multi-role routing**: each candidate is mapped to their best 3 roles, which is how
@@ -433,6 +441,8 @@ The launcher's **📊 Compare stages** tab builds this kind of table from real r
 own documents: average confidence, GPT and embedding calls, run time, and each CV's
 rank-1 match under every stage.
 
+![Compare stages tab](docs/screenshots/06_compare_stages.png)
+
 ---
 
 ## Azure credentials and endpoints
@@ -486,6 +496,19 @@ Missing_Skills), so results are directly comparable.
 
 **Adding a stage:** create `stages/sN_name.py` with an `INFO` and a `run()`, then add it to
 `STAGES` in `stages/__init__.py`. The UI and the CLI pick it up automatically.
+
+### The launcher in pictures
+
+| | |
+|---|---|
+| **1. Choose a stage**: the architecture card shows the pipeline, what it improved and its limitation. ![](docs/screenshots/01_stage_picker.png) | **2. Configure and build**: stage parameters, upload CVs/JDs or use the samples, then 🚀 Build & run. ![](docs/screenshots/02_stage4_architecture.png) |
+| **3. Results table**: confidence bars, verdicts, similarity, skill overlap, CSV/Excel. ![](docs/screenshots/03_stage4_results.png) | **4. Detailed analysis**: verdict badge, summary, insights, matching vs missing skills. ![](docs/screenshots/04_detailed_analysis.png) |
+| **5. Compare stages**: the same documents through several architectures. ![](docs/screenshots/06_compare_stages.png) | **6. Architecture journey**: every stage's flow, improvement and limitation on one page. ![](docs/screenshots/07_architecture_journey.png) |
+
+> 📸 Screenshots show a demo run on the sample CVs/JDs in `data/test_docs`, against the offline mock in `tests/mock_azure_openai.py` (hence the `127.0.0.1` endpoint). With real Azure OpenAI the layout is identical; the scores and summaries come from GPT.
+
+To retake these screenshots (e.g. with real Azure results), start the launcher and run
+`python tests/capture_screenshots.py docs/screenshots` (needs `selenium` and Chrome).
 
 ---
 
