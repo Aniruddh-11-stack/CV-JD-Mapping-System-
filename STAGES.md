@@ -367,7 +367,7 @@ adding education.
 ### Pipeline
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Indexing["JD indexing (once)"]
         JD[JDs] --> JA["JD Analyzer Agent<br/>GPT → ParsedJD"]
         JA --> EN[Enrich + embed]
@@ -376,7 +376,6 @@ flowchart TB
     end
 
     subgraph Graph["LangGraph StateGraph (per CV)"]
-        direction LR
         S((START)) --> P["parse_cv<br/>CV Parser Agent"]
         P --> R["retrieve_matches<br/>Matching Agent<br/>top-25 → exp filter"]
         R --> SC["score_matches<br/>Scoring Agent<br/>40/30/20/10"]
